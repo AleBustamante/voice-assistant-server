@@ -1,0 +1,750 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "HassTurnOn",
+      "description": "Enciende o activa un dispositivo, o ABRE cortinas y persianas (domain=cover).",
+      "parameters": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "device_class": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "identify",
+                "restart",
+                "update",
+                "awning",
+                "blind",
+                "curtain",
+                "damper",
+                "door",
+                "garage",
+                "gate",
+                "shade",
+                "shutter",
+                "window",
+                "tv",
+                "speaker",
+                "receiver",
+                "projector",
+                "outlet",
+                "switch",
+                "water",
+                "gas"
+              ]
+            }
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassTurnOff",
+      "description": "Apaga un dispositivo, o CIERRA cortinas y persianas (domain=cover).",
+      "parameters": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "device_class": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "identify",
+                "restart",
+                "update",
+                "awning",
+                "blind",
+                "curtain",
+                "damper",
+                "door",
+                "garage",
+                "gate",
+                "shade",
+                "shutter",
+                "window",
+                "tv",
+                "speaker",
+                "receiver",
+                "projector",
+                "outlet",
+                "switch",
+                "water",
+                "gas"
+              ]
+            }
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassGetState",
+      "description": "Consulta si un dispositivo está encendido, apagado, abierto o cerrado.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "device_class": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassSetPosition",
+      "description": "Ajusta el porcentaje de apertura de una cortina o persiana (100 = abierta).",
+      "parameters": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "device_class": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "awning",
+                "blind",
+                "curtain",
+                "damper",
+                "door",
+                "garage",
+                "gate",
+                "shade",
+                "shutter",
+                "window",
+                "water",
+                "gas"
+              ]
+            }
+          },
+          "position": {
+            "allOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            ]
+          }
+        },
+        "required": [
+          "position"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassLightSet",
+      "description": "Ajusta brillo, color o temperatura de color de una luz.",
+      "parameters": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "light"
+              ]
+            }
+          },
+          "color": {
+            "type": "string"
+          },
+          "temperature": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "brightness": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "The brightness percentage of the light between 0 and 100, where 0 is off and 100 is fully lit"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassFanSetSpeed",
+      "description": "Ajusta la velocidad de un ventilador en porcentaje.",
+      "parameters": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "fan"
+              ]
+            }
+          },
+          "percentage": {
+            "allOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            ],
+            "description": "The speed percentage of the fan"
+          }
+        },
+        "required": [
+          "percentage"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassClimateSetTemperature",
+      "description": "Fija la temperatura objetivo de un aire acondicionado o termostato.",
+      "parameters": {
+        "properties": {
+          "temperature": {
+            "type": "number"
+          },
+          "area": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "temperature"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassClimateGetTemperature",
+      "description": "Dice la temperatura actual de una habitación.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassClimateSetFanMode",
+      "description": "Cambia el modo del ventilador de un aire acondicionado (auto, low, medium, high).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "floor": {
+            "type": "string"
+          },
+          "fan_mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fan_mode"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassGetCurrentDate",
+      "description": "Dice la fecha de hoy.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassGetCurrentTime",
+      "description": "Dice la hora actual.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassGetWeather",
+      "description": "Dice el clima actual (no el pronóstico).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassStartTimer",
+      "description": "Inicia un temporizador con duración en horas, minutos y segundos.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "seconds": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassCancelTimer",
+      "description": "Cancela un temporizador.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_hours": {
+            "type": "integer"
+          },
+          "start_minutes": {
+            "type": "integer"
+          },
+          "start_seconds": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassCancelAllTimers",
+      "description": "Cancela todos los temporizadores.",
+      "parameters": {
+        "properties": {
+          "area": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassIncreaseTimer",
+      "description": "Agrega tiempo a un temporizador en marcha.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "seconds": {
+            "type": "integer"
+          },
+          "start_hours": {
+            "type": "integer"
+          },
+          "start_minutes": {
+            "type": "integer"
+          },
+          "start_seconds": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassDecreaseTimer",
+      "description": "Quita tiempo a un temporizador en marcha.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "seconds": {
+            "type": "integer"
+          },
+          "start_hours": {
+            "type": "integer"
+          },
+          "start_minutes": {
+            "type": "integer"
+          },
+          "start_seconds": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassPauseTimer",
+      "description": "Pausa un temporizador.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_hours": {
+            "type": "integer"
+          },
+          "start_minutes": {
+            "type": "integer"
+          },
+          "start_seconds": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassUnpauseTimer",
+      "description": "Reanuda un temporizador pausado.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_hours": {
+            "type": "integer"
+          },
+          "start_minutes": {
+            "type": "integer"
+          },
+          "start_seconds": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassTimerStatus",
+      "description": "Dice cuánto tiempo falta en un temporizador.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_hours": {
+            "type": "integer"
+          },
+          "start_minutes": {
+            "type": "integer"
+          },
+          "start_seconds": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassShoppingListAddItem",
+      "description": "Agrega un producto a la lista de compras.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassShoppingListCompleteItem",
+      "description": "Marca como comprado un producto de la lista de compras.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassListAddItem",
+      "description": "Agrega una tarea a una lista de tareas.",
+      "parameters": {
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "name"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassListCompleteItem",
+      "description": "Marca una tarea como hecha.",
+      "parameters": {
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "name"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "HassListRemoveItem",
+      "description": "Elimina una tarea de una lista.",
+      "parameters": {
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "name"
+        ],
+        "type": "object"
+      }
+    }
+  }
+]
