@@ -47,10 +47,10 @@ The first version assumes one administrator, one Home Assistant instance already
 - During command processing, no audio, transcript, or home context leaves the local network. The only exception is the weather query.
 
 ## Commands
-- Build: `none yet`
-- Test: `none yet`
-- Lint: `none yet`
-- Run: `none yet`
+- Build: `go build ./...`
+- Test: `go test ./...`
+- Lint: `gofmt -l . && go vet ./...`
+- Run: `go run ./cmd/server`
 
 ## Critical constraints
 - Never send audio, transcripts, or home context to third-party servers for interpretation. Only the weather query may reach a third party, and it must carry no other command data.

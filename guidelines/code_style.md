@@ -8,7 +8,7 @@ Everything in the project is in English: docs, plans, code comments, commit mess
 
 ## Formatting & tooling
 
-Go code is formatted with `gofmt` and checked with `go vet`. No linter configuration exists yet; add it with the first code and list its command in `AGENTS.md`.
+Go code is formatted with `gofmt` and checked with `go vet`; both run as the lint command in `AGENTS.md`. No separate linter configuration exists yet. Use stable releases of tools and dependencies, never pre-releases. For Go, use the latest stable release, or the previous stable release when the package repository of the development machine has not updated yet.
 
 ## Naming conventions
 
@@ -16,7 +16,15 @@ Follow standard Go naming: lowercase package names, short camel-case identifiers
 
 ## Module/file structure
 
-No code layout exists yet. The target structure follows the layers of `guidelines/architecture.md`: one package per layer module (satellite gateway, command orchestrator, voice service, interpretation service, home service), one package area for adapters, and packages for the tool catalog, configuration, and logging. Each module keeps its interface and implementation in its own boundary.
+The code layout follows the layers of `guidelines/architecture.md`, using `internal/` for non-public packages:
+
+- `cmd/server/`: binary entry point.
+- `internal/catalog/`: fixed tool catalog and tool call validation.
+- `internal/config/`: configuration loader.
+- `internal/home/`: home service interface and shared types.
+- `internal/homeassistant/`: Home Assistant API adapter.
+
+Later plans add one package per layer module (satellite gateway, command orchestrator, voice service, interpretation service, home service), one package area for the remaining adapters, and packages for logging. Each module keeps its interface and implementation in its own boundary.
 
 ## Error handling
 

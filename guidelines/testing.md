@@ -23,4 +23,4 @@ These integration tests are not created now. Create them when the server has a b
 
 ## Running tests
 
-No test command exists yet. The command will be added to `AGENTS.md` together with the first code.
+Run `go test ./...` from the repository root. The Docker integration tests with real audio recordings are not created yet; create them when the server has a basic end-to-end behavior and remind the owner then.

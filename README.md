@@ -6,12 +6,16 @@ The repository contains the Go server application of a local voice assistant for
 
 ## Getting started
 
-The project has no code yet. These are the commands from the Commands section of `AGENTS.md`; they will be replaced when the code exists:
+The repository contains the Go module with the fixed tool catalog, the configuration loader, the home service interface, and the Home Assistant adapter. The command orchestrator, voice pipeline, and satellite gateway arrive in later plans.
 
-- Build: `none yet`
-- Test: `none yet`
-- Lint: `none yet`
-- Run: `none yet`
+These are the commands from the Commands section of `AGENTS.md`:
+
+- Build: `go build ./...`
+- Test: `go test ./...`
+- Lint: `gofmt -l . && go vet ./...`
+- Run: `go run ./cmd/server`
+
+Developer reference for the tool catalog and configuration keys lives under `docs/dev/reference/`.
 
 ## Agents and contributors
 
