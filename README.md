@@ -6,7 +6,7 @@ The repository contains the Go server application of a local voice assistant for
 
 ## Getting started
 
-The repository contains the Go module with the fixed tool catalog, the configuration loader, the home service interface, and the Home Assistant adapter. The command orchestrator, voice pipeline, and satellite gateway arrive in later plans.
+The repository contains the Go module with the fixed tool catalog, the configuration loader, the Home Assistant adapter, and the home service (entity and area snapshot with periodic refresh, `SIGHUP` reload, and validated tool call execution). The command orchestrator, voice pipeline, and satellite gateway arrive in later plans.
 
 These are the commands from the Commands section of `AGENTS.md`:
 

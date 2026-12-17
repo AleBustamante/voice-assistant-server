@@ -15,7 +15,18 @@ import (
 // Config is the full server configuration.
 type Config struct {
 	HomeAssistant HomeAssistant `json:"home_assistant"`
+	Home          Home          `json:"home"`
 	Models        Models        `json:"models"`
+}
+
+// Home holds the home service settings.
+type Home struct {
+	RefreshIntervalSeconds int `json:"refresh_interval_seconds"`
+}
+
+// RefreshInterval returns the period between entity and area refreshes.
+func (h Home) RefreshInterval() time.Duration {
+	return time.Duration(h.RefreshIntervalSeconds) * time.Second
 }
 
 // HomeAssistant holds the connection settings for the local Home Assistant API.
@@ -51,6 +62,9 @@ func Default() Config {
 		HomeAssistant: HomeAssistant{
 			TimeoutSeconds:          10,
 			WebSocketTimeoutSeconds: 10,
+		},
+		Home: Home{
+			RefreshIntervalSeconds: 300,
 		},
 	}
 }
@@ -96,6 +110,9 @@ func (c Config) Validate() error {
 	if c.HomeAssistant.WebSocketTimeoutSeconds <= 0 {
 		return fmt.Errorf("home_assistant.websocket_timeout_seconds must be greater than zero")
 	}
+	if c.Home.RefreshIntervalSeconds <= 0 {
+		return fmt.Errorf("home.refresh_interval_seconds must be greater than zero")
+	}
 	return nil
 }
 
@@ -111,6 +128,9 @@ func applyEnv(cfg *Config) error {
 		return err
 	}
 	if err := intEnv("HA_WEBSOCKET_TIMEOUT_SECONDS", &cfg.HomeAssistant.WebSocketTimeoutSeconds); err != nil {
+		return err
+	}
+	if err := intEnv("HOME_REFRESH_INTERVAL_SECONDS", &cfg.Home.RefreshIntervalSeconds); err != nil {
 		return err
 	}
 	return nil

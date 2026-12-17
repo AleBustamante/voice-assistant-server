@@ -8,6 +8,7 @@ import (
 
 var configEnvKeys = []string{
 	"HA_URL", "HA_TOKEN", "HA_TIMEOUT_SECONDS", "HA_WEBSOCKET_TIMEOUT_SECONDS",
+	"HOME_REFRESH_INTERVAL_SECONDS",
 	"MODEL_SLM_PATH", "MODEL_VAD_PATH", "MODEL_STT_PATH", "MODEL_TTS_PATH",
 }
 
@@ -38,6 +39,9 @@ func TestLoadFromFile(t *testing.T) {
     "timeout_seconds": 7,
     "websocket_timeout_seconds": 4
   },
+  "home": {
+    "refresh_interval_seconds": 60
+  },
   "models": {
     "slm": "models/slm.gguf",
     "vad": "models/vad.onnx",
@@ -59,6 +63,9 @@ func TestLoadFromFile(t *testing.T) {
 	if cfg.HomeAssistant.Timeout() != 7e9 || cfg.HomeAssistant.WebSocketTimeout() != 4e9 {
 		t.Errorf("timeouts = %v, %v", cfg.HomeAssistant.Timeout(), cfg.HomeAssistant.WebSocketTimeout())
 	}
+	if cfg.Home.RefreshInterval() != 60e9 {
+		t.Errorf("refresh interval = %v, want 60s", cfg.Home.RefreshInterval())
+	}
 	if cfg.Models != (Models{SLM: "models/slm.gguf", VAD: "models/vad.onnx", STT: "models/stt", TTS: "models/tts"}) {
 		t.Errorf("Models = %+v", cfg.Models)
 	}
@@ -76,6 +83,7 @@ func TestEnvOverridesFileAndDefaults(t *testing.T) {
 	t.Setenv("HA_URL", "http://env:8123")
 	t.Setenv("HA_TOKEN", "env-token")
 	t.Setenv("HA_TIMEOUT_SECONDS", "15")
+	t.Setenv("HOME_REFRESH_INTERVAL_SECONDS", "45")
 	t.Setenv("MODEL_SLM_PATH", "models/override.gguf")
 
 	cfg, err := Load(path)
@@ -90,6 +98,9 @@ func TestEnvOverridesFileAndDefaults(t *testing.T) {
 	}
 	if cfg.HomeAssistant.WebSocketTimeoutSeconds != 10 {
 		t.Errorf("websocket timeout = %d, want default 10", cfg.HomeAssistant.WebSocketTimeoutSeconds)
+	}
+	if cfg.Home.RefreshIntervalSeconds != 45 {
+		t.Errorf("refresh interval = %d, want 45", cfg.Home.RefreshIntervalSeconds)
 	}
 	if cfg.Models.SLM != "models/override.gguf" {
 		t.Errorf("SLM = %q", cfg.Models.SLM)
@@ -107,6 +118,8 @@ func TestLoadRejectsInvalidConfig(t *testing.T) {
 		{"missing token", map[string]string{"HA_URL": "http://127.0.0.1:8123"}},
 		{"zero timeout", map[string]string{"HA_URL": "http://127.0.0.1:8123", "HA_TOKEN": "token", "HA_TIMEOUT_SECONDS": "0"}},
 		{"bad timeout", map[string]string{"HA_URL": "http://127.0.0.1:8123", "HA_TOKEN": "token", "HA_TIMEOUT_SECONDS": "abc"}},
+		{"zero refresh interval", map[string]string{"HA_URL": "http://127.0.0.1:8123", "HA_TOKEN": "token", "HOME_REFRESH_INTERVAL_SECONDS": "0"}},
+		{"bad refresh interval", map[string]string{"HA_URL": "http://127.0.0.1:8123", "HA_TOKEN": "token", "HOME_REFRESH_INTERVAL_SECONDS": "abc"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
