@@ -3,7 +3,7 @@
 package sherpa
 
 /*
-#cgo pkg-config: sherpa-onnx-c-api
+#cgo pkg-config: sherpa-onnx
 #include <stdlib.h>
 #include <string.h>
 #include "sherpa-onnx/c-api/c-api.h"
@@ -33,6 +33,21 @@ static const SherpaOnnxOfflineRecognizer * voice_create_stt(const char * encoder
 	config.model_config.transducer.joiner = joiner;
 	config.model_config.tokens = tokens;
 	config.model_config.model_type = "nemo_transducer";
+	config.model_config.num_threads = threads;
+	config.model_config.provider = "cpu";
+	config.decoding_method = "greedy_search";
+	return SherpaOnnxCreateOfflineRecognizer(&config);
+}
+
+static const SherpaOnnxOfflineRecognizer * voice_create_stt_moonshine(const char * encoder, const char * merged_decoder, const char * tokens, int threads) {
+	SherpaOnnxOfflineRecognizerConfig config;
+	memset(&config, 0, sizeof(config));
+	config.feat_config.sample_rate = 16000;
+	config.feat_config.feature_dim = 80;
+	config.model_config.moonshine.encoder = encoder;
+	config.model_config.moonshine.merged_decoder = merged_decoder;
+	config.model_config.tokens = tokens;
+	config.model_config.model_type = "moonshine";
 	config.model_config.num_threads = threads;
 	config.model_config.provider = "cpu";
 	config.decoding_method = "greedy_search";
@@ -96,15 +111,7 @@ func New(opts Options) (*Engine, error) {
 		return nil, fmt.Errorf("sherpa: %w", err)
 	}
 
-	encoder, err := findPrefixedFile(opts.STTDir, "encoder", ".onnx")
-	if err != nil {
-		return nil, fmt.Errorf("sherpa: %w", err)
-	}
-	decoder, err := findPrefixedFile(opts.STTDir, "decoder", ".onnx")
-	if err != nil {
-		return nil, fmt.Errorf("sherpa: %w", err)
-	}
-	joiner, err := findPrefixedFile(opts.STTDir, "joiner", ".onnx")
+	stt, err := findSTTModel(opts.STTDir)
 	if err != nil {
 		return nil, fmt.Errorf("sherpa: %w", err)
 	}
@@ -134,14 +141,18 @@ func New(opts Options) (*Engine, error) {
 		return nil, fmt.Errorf("sherpa: create VAD from %s failed", opts.VADPath)
 	}
 
-	cenc := C.CString(encoder)
-	cdec := C.CString(decoder)
-	cjoin := C.CString(joiner)
+	cenc := C.CString(stt.encoder)
+	cdec := C.CString(stt.decoder)
 	ctok := C.CString(sttTokens)
-	e.stt = C.voice_create_stt(cenc, cdec, cjoin, ctok, C.int(opts.Threads))
+	if stt.moonshine {
+		e.stt = C.voice_create_stt_moonshine(cenc, cdec, ctok, C.int(opts.Threads))
+	} else {
+		cjoin := C.CString(stt.joiner)
+		e.stt = C.voice_create_stt(cenc, cdec, cjoin, ctok, C.int(opts.Threads))
+		C.free(unsafe.Pointer(cjoin))
+	}
 	C.free(unsafe.Pointer(cenc))
 	C.free(unsafe.Pointer(cdec))
-	C.free(unsafe.Pointer(cjoin))
 	C.free(unsafe.Pointer(ctok))
 	if e.stt == nil {
 		e.Close()
@@ -180,7 +191,7 @@ func (e *Engine) Close() error {
 }
 
 // Transcribe detects speech with Silero VAD and transcribes the speech with
-// Parakeet.
+// the configured STT model (Moonshine or Parakeet).
 func (e *Engine) Transcribe(ctx context.Context, pcm []byte) (voice.Transcript, error) {
 	if err := ctx.Err(); err != nil {
 		return voice.Transcript{}, err

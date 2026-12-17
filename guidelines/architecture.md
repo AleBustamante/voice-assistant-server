@@ -54,7 +54,7 @@ The system has two deployment units: the satellite and the server application. T
 
 - **Home Assistant (local API):** executes intents over REST; provides areas through REST `/api/template` and exposed entities through WebSocket `homeassistant/expose_entity/list`. The assistant uses the local API only.
 - **llama.cpp:** runs the quantized LFM2.5-350M GGUF model through a cgo wrapper in the same process.
-- **sherpa-onnx (Go API):** Silero VAD, Parakeet TDT 0.6B v3 int8 for STT, and a Piper Spanish voice for TTS.
+- **sherpa-onnx (Go API):** Silero VAD, Moonshine base (Spanish, quantized) for STT, and a Piper Mexican Spanish voice for TTS. Parakeet TDT 0.6B v3 int8 remains supported as an alternative STT layout.
 - **`coder/websocket`:** WebSocket server for the satellite gateway.
 - **Weather provider:** third-party service for the weather intent. Only the weather query is sent; no other command data is sent.
 

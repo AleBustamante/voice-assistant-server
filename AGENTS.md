@@ -13,7 +13,7 @@ A single administrator of a home server that runs Home Assistant. The administra
 ### Scope
 This repository is the Go server application. It covers the full voice command flow:
 - Receives 16 kHz, 16-bit mono PCM audio from the satellite over WebSocket.
-- Applies voice activity detection and speech-to-text with sherpa-onnx (Silero VAD, Parakeet TDT 0.6B v3 int8).
+- Applies voice activity detection and speech-to-text with sherpa-onnx (Silero VAD, Moonshine base Spanish quantized; Parakeet TDT 0.6B v3 int8 as alternative).
 - Interprets the text with the fine-tuned LFM2.5-350M model (Q8_0 GGUF via llama.cpp and a cgo wrapper). The prompt has a fixed 25-tool catalog and the home context. Each satellite has a cached prompt state.
 - Validates the model output against the tool catalog.
 - Executes validated Home Assistant intents through the local REST API.

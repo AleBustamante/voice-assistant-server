@@ -25,13 +25,12 @@ Configuration comes from an optional JSON file passed with `-config` and from en
     "slm": "sha256-hex",
     "vad": "sha256-hex",
     "stt": {
-      "encoder.int8.onnx": "sha256-hex",
-      "decoder.int8.onnx": "sha256-hex",
-      "joiner.int8.onnx": "sha256-hex",
+      "encoder_model.ort": "sha256-hex",
+      "decoder_model_merged.ort": "sha256-hex",
       "tokens.txt": "sha256-hex"
     },
     "tts": {
-      "es_ES-sharvard-medium.onnx": "sha256-hex",
+      "es_MX-claude-high.onnx": "sha256-hex",
       "tokens.txt": "sha256-hex"
     }
   },
@@ -59,7 +58,7 @@ Configuration comes from an optional JSON file passed with `-config` and from en
 | `home.refresh_interval_seconds` | no | 300 | Period between refreshes of the exposed entities and areas. Must be greater than zero. |
 | `models.slm` | yes at startup | empty | Path to the SLM GGUF file. |
 | `models.vad` | yes at startup | empty | Path to the Silero VAD model file. |
-| `models.stt` | yes at startup | empty | Path to the Parakeet STT model directory. |
+| `models.stt` | yes at startup | empty | Path to the STT model directory (Moonshine v2 or Parakeet). |
 | `models.tts` | yes at startup | empty | Path to the Piper TTS model directory. |
 | `checksums.slm` | yes at startup | empty | Expected SHA-256 of `models.slm`. |
 | `checksums.vad` | yes at startup | empty | Expected SHA-256 of `models.vad`. |
@@ -102,7 +101,7 @@ Unknown keys in the file are rejected.
 
 At startup the server checks every configured model file with SHA-256 before loading any library. A missing file or a hash mismatch stops the server with an error that names the model path or the mismatch. Model files live in `models/` and are never embedded in the binary.
 
-The STT directory must contain `encoder*.onnx`, `decoder*.onnx`, `joiner*.onnx`, and `tokens.txt`. The TTS directory must contain one `.onnx` file, `tokens.txt`, and `espeak-ng-data/`.
+The STT directory must contain either `encoder_model.ort` and `decoder_model_merged.ort` (Moonshine v2) or `encoder*.onnx`, `decoder*.onnx`, and `joiner*.onnx` (Parakeet), plus `tokens.txt` in both cases. The TTS directory must contain one `.onnx` file, `tokens.txt`, and `espeak-ng-data/`.
 
 ## Build and start command
 
@@ -112,6 +111,6 @@ The native adapters for llama.cpp and sherpa-onnx are guarded by build tags. The
 go build -tags "llama sherpa" ./cmd/server
 ```
 
-The llama.cpp adapter uses `pkg-config: llama`; the sherpa-onnx adapter uses `pkg-config: sherpa-onnx-c-api`. Use `CGO_CFLAGS` and `CGO_LDFLAGS` when the local builds do not install pkg-config files.
+The llama.cpp adapter uses `pkg-config: llama`; the sherpa-onnx adapter uses `pkg-config: sherpa-onnx`. Use `CGO_CFLAGS` and `CGO_LDFLAGS` when the local builds do not install pkg-config files. The local result links against shared glibc libraries and needs `LD_LIBRARY_PATH` at runtime. See [`docs/dev/how-to/build-full-server.md`](../how-to/build-full-server.md) for the build script, pinned revisions, and library paths.
 
 `go run ./cmd/server -config config.json` loads the configuration and the tool catalog, verifies the catalog SHA-256 and model hashes, starts the home service refresh loop and the WebSocket gateway, and runs until `SIGINT` or `SIGTERM`. Send `SIGHUP` to reload the home snapshot immediately.

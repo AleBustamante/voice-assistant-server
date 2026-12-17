@@ -18,7 +18,7 @@ These integration tests are not created now. Create them when the server has a b
 
 - New logic in services, catalog, timer handling, or Home Assistant mapping needs unit tests.
 - Bug fixes include a regression test only when the bug was found after the code was already approved. A bug that was obvious while the code was being written needs no regression test, unless it is particularly complex to detect.
-- Home Assistant API and voice flow tests use the Docker integration test described above once it exists. Before that, a documented manual check is enough.
+- Home Assistant API and voice flow tests use the Docker integration test described above once it exists. Before that, use the manual voice test in [`docs/dev/how-to/run-manual-voice-test.md`](../docs/dev/how-to/run-manual-voice-test.md).
 - Model accuracy is checked only with the evaluation procedure, not with unit tests.
 
 ## Running tests

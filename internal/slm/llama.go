@@ -21,6 +21,7 @@ static struct llama_model * slm_load_model(const char * path) {
 static struct llama_context * slm_new_context(struct llama_model * model, int threads, int ctx_size) {
 	struct llama_context_params params = llama_context_default_params();
 	params.n_ctx = (uint32_t)ctx_size;
+	params.n_batch = (uint32_t)ctx_size;
 	params.n_threads = threads;
 	params.n_threads_batch = threads;
 	return llama_init_from_model(model, params);

@@ -1,5 +1,6 @@
-// Package sherpa adapts sherpa-onnx (Silero VAD, Parakeet STT, Piper TTS) to
-// the voice service interfaces. The native adapter is built with -tags sherpa.
+// Package sherpa adapts sherpa-onnx (Silero VAD, Moonshine or Parakeet STT,
+// Piper TTS) to the voice service interfaces. The native adapter is built with
+// -tags sherpa.
 package sherpa
 
 import (
@@ -43,6 +44,43 @@ func findPrefixedFile(dir, prefix, suffix string) (string, error) {
 		return "", fmt.Errorf("model directory %s: multiple files match %s*%s: %s", dir, prefix, suffix, strings.Join(matches, ", "))
 	}
 	return filepath.Join(dir, matches[0]), nil
+}
+
+// sttModel holds the file layout of one supported offline STT model.
+type sttModel struct {
+	moonshine bool
+	encoder   string
+	decoder   string
+	joiner    string
+}
+
+// findSTTModel detects a Moonshine v2 layout (encoder_model.ort and
+// decoder_model_merged.ort) or a Parakeet transducer layout
+// (encoder*.onnx, decoder*.onnx, joiner*.onnx).
+func findSTTModel(dir string) (sttModel, error) {
+	encoderORT := filepath.Join(dir, "encoder_model.ort")
+	decoderORT := filepath.Join(dir, "decoder_model_merged.ort")
+	if fileExists(encoderORT) && fileExists(decoderORT) {
+		return sttModel{moonshine: true, encoder: encoderORT, decoder: decoderORT}, nil
+	}
+	encoder, err := findPrefixedFile(dir, "encoder", ".onnx")
+	if err != nil {
+		return sttModel{}, err
+	}
+	decoder, err := findPrefixedFile(dir, "decoder", ".onnx")
+	if err != nil {
+		return sttModel{}, err
+	}
+	joiner, err := findPrefixedFile(dir, "joiner", ".onnx")
+	if err != nil {
+		return sttModel{}, err
+	}
+	return sttModel{encoder: encoder, decoder: decoder, joiner: joiner}, nil
+}
+
+func fileExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
 }
 
 func findTokensFile(dir string) (string, error) {

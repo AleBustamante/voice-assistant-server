@@ -1,3 +1,6 @@
 proyecto_de_grado.md
 stack.md
 generacion_dataset.md
+.native/
+bin/
+models/

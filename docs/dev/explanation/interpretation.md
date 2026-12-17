@@ -5,7 +5,7 @@ The command orchestrator (`internal/orchestrator`) runs the stages of one voice 
 ## Stage order
 
 1. The gateway passes the command PCM audio and satellite area to the orchestrator.
-2. The voice service runs VAD (Silero) and STT (Parakeet). No detected speech produces the spoken response "No escuché ningún comando." and stops the flow.
+2. The voice service runs VAD (Silero) and STT (Moonshine base Spanish by default). No detected speech produces the spoken response "No escuché ningún comando." and stops the flow.
 3. The orchestrator takes the latest home snapshot and calls the interpretation service with the transcript, the satellite area, and the snapshot entities.
 4. The interpretation service renders the prompt, calls the SLM runtime, parses the completion, and validates every tool call against the tool catalog. A negative request returns plain Spanish text. A malformed completion, invalid tool call, or timer call returns a short Spanish error response and no call reaches Home Assistant.
 5. For validated calls, the orchestrator calls the home service. Result speech from successful calls is joined; if it is empty, the fallback is "Hecho.". A failed batch produces "No pude completar la acción.".
