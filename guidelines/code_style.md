@@ -25,7 +25,7 @@ The code layout follows the layers of `guidelines/architecture.md`, using `inter
 - `internal/homeassistant/`: Home Assistant API adapter.
 - `internal/homeservice/`: home service (entity and area snapshot and tool call execution).
 
-Later plans add one package per layer module (satellite gateway, command orchestrator, voice service, interpretation service, home service), one package area for the remaining adapters, and packages for logging. Each module keeps its interface and implementation in its own boundary.
+The remaining layer modules follow the same layout: `internal/gateway/` (satellite gateway), `internal/orchestrator/` (command orchestrator), `internal/voice/` (voice service), `internal/interpretation/` (interpretation service), `internal/slm/` (SLM runtime adapter), `internal/sherpa/` (voice adapters), and `internal/modelfile/` (model hash verification). Each module keeps its interface and implementation in its own boundary.
 
 ## Error handling
 

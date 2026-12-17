@@ -20,6 +20,32 @@ Configuration comes from an optional JSON file passed with `-config` and from en
     "vad": "models/vad.onnx",
     "stt": "models/stt",
     "tts": "models/tts"
+  },
+  "checksums": {
+    "slm": "sha256-hex",
+    "vad": "sha256-hex",
+    "stt": {
+      "encoder.int8.onnx": "sha256-hex",
+      "decoder.int8.onnx": "sha256-hex",
+      "joiner.int8.onnx": "sha256-hex",
+      "tokens.txt": "sha256-hex"
+    },
+    "tts": {
+      "es_ES-sharvard-medium.onnx": "sha256-hex",
+      "tokens.txt": "sha256-hex"
+    }
+  },
+  "gateway": {
+    "listen": "127.0.0.1:8080",
+    "max_audio_seconds": 30
+  },
+  "satellites": [
+    {"id": "salon", "area": "Sala"}
+  ],
+  "inference": {
+    "threads": 2,
+    "context_size": 8192,
+    "max_new_tokens": 96
   }
 }
 ```
@@ -31,10 +57,20 @@ Configuration comes from an optional JSON file passed with `-config` and from en
 | `home_assistant.timeout_seconds` | no | 10 | Time limit for each REST request. |
 | `home_assistant.websocket_timeout_seconds` | no | 10 | Time limit for the short-lived WebSocket connection. |
 | `home.refresh_interval_seconds` | no | 300 | Period between refreshes of the exposed entities and areas. Must be greater than zero. |
-| `models.slm` | no | empty | Path to the SLM GGUF file. Unused until the SLM plan. |
-| `models.vad` | no | empty | Path to the VAD model. Unused until the voice plan. |
-| `models.stt` | no | empty | Path to the STT model directory. Unused until the voice plan. |
-| `models.tts` | no | empty | Path to the TTS model directory. Unused until the voice plan. |
+| `models.slm` | yes at startup | empty | Path to the SLM GGUF file. |
+| `models.vad` | yes at startup | empty | Path to the Silero VAD model file. |
+| `models.stt` | yes at startup | empty | Path to the Parakeet STT model directory. |
+| `models.tts` | yes at startup | empty | Path to the Piper TTS model directory. |
+| `checksums.slm` | yes at startup | empty | Expected SHA-256 of `models.slm`. |
+| `checksums.vad` | yes at startup | empty | Expected SHA-256 of `models.vad`. |
+| `checksums.stt` | yes at startup | empty | Map of file name inside `models.stt` to expected SHA-256. |
+| `checksums.tts` | yes at startup | empty | Map of file name inside `models.tts` to expected SHA-256. |
+| `gateway.listen` | no | `127.0.0.1:8080` | WebSocket listen address. |
+| `gateway.max_audio_seconds` | no | 30 | Maximum command duration. The maximum payload is `max_audio_seconds * 16000 * 2` bytes. |
+| `satellites` | no | empty | List of satellites with `id` and Home Assistant `area` name. IDs must be unique. |
+| `inference.threads` | no | 2 | Thread count for llama.cpp and sherpa-onnx. |
+| `inference.context_size` | no | 8192 | llama.cpp context size in tokens. |
+| `inference.max_new_tokens` | no | 96 | Maximum generated tokens for one completion. |
 
 Unknown keys in the file are rejected.
 
@@ -51,7 +87,31 @@ Unknown keys in the file are rejected.
 | `MODEL_VAD_PATH` | `models.vad` |
 | `MODEL_STT_PATH` | `models.stt` |
 | `MODEL_TTS_PATH` | `models.tts` |
+| `MODEL_SLM_SHA256` | `checksums.slm` |
+| `MODEL_VAD_SHA256` | `checksums.vad` |
+| `MODEL_STT_SHA256` | `checksums.stt` (JSON object) |
+| `MODEL_TTS_SHA256` | `checksums.tts` (JSON object) |
+| `GATEWAY_LISTEN` | `gateway.listen` |
+| `GATEWAY_MAX_AUDIO_SECONDS` | `gateway.max_audio_seconds` |
+| `SATELLITES` | `satellites` (JSON array) |
+| `SLM_THREADS` | `inference.threads` |
+| `SLM_CONTEXT_SIZE` | `inference.context_size` |
+| `SLM_MAX_NEW_TOKENS` | `inference.max_new_tokens` |
 
-## Start command
+## Model verification
 
-`go run ./cmd/server -config config.json` loads the configuration and the tool catalog, checks the catalog SHA-256, starts the home service refresh loop, and runs until `SIGINT` or `SIGTERM`. Send `SIGHUP` to reload the home snapshot immediately. The command orchestrator, voice pipeline, and satellite gateway arrive in later plans.
+At startup the server checks every configured model file with SHA-256 before loading any library. A missing file or a hash mismatch stops the server with an error that names the model path or the mismatch. Model files live in `models/` and are never embedded in the binary.
+
+The STT directory must contain `encoder*.onnx`, `decoder*.onnx`, `joiner*.onnx`, and `tokens.txt`. The TTS directory must contain one `.onnx` file, `tokens.txt`, and `espeak-ng-data/`.
+
+## Build and start command
+
+The native adapters for llama.cpp and sherpa-onnx are guarded by build tags. The default build compiles and runs unit tests without the native libraries, and startup reports a clear error. To build the full server, link against local shared builds:
+
+```text
+go build -tags "llama sherpa" ./cmd/server
+```
+
+The llama.cpp adapter uses `pkg-config: llama`; the sherpa-onnx adapter uses `pkg-config: sherpa-onnx-c-api`. Use `CGO_CFLAGS` and `CGO_LDFLAGS` when the local builds do not install pkg-config files.
+
+`go run ./cmd/server -config config.json` loads the configuration and the tool catalog, verifies the catalog SHA-256 and model hashes, starts the home service refresh loop and the WebSocket gateway, and runs until `SIGINT` or `SIGTERM`. Send `SIGHUP` to reload the home snapshot immediately.

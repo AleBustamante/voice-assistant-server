@@ -31,6 +31,10 @@ const (
 
 	// areasTemplate renders one tab-separated line per area: id and name.
 	areasTemplate = "{% for area in areas() | sort %}{{ area }}\t{{ area_name(area) }}\n{% endfor %}"
+
+	// entitiesTemplate renders one tab-separated line per state: entity id,
+	// friendly name, and area name.
+	entitiesTemplate = "{% for s in states %}{{ s.entity_id }}\t{{ state_attr(s.entity_id, 'friendly_name') or '' }}\t{{ area_name(s.entity_id) or '' }}\n{% endfor %}"
 )
 
 // Client is the Home Assistant adapter.
@@ -202,15 +206,62 @@ func (c *Client) ExposedEntities(ctx context.Context) ([]home.Entity, error) {
 	if err := json.Unmarshal(msg.Result, &result); err != nil {
 		return nil, fmt.Errorf("decode exposed entities response: %w", err)
 	}
-	entities := make([]home.Entity, 0)
+	ids := make([]string, 0, len(result.ExposedEntities))
 	for id, assistants := range result.ExposedEntities {
-		if !assistants["conversation"] {
-			continue
+		if assistants["conversation"] {
+			ids = append(ids, id)
 		}
-		entities = append(entities, home.Entity{ID: id, Domain: domainOf(id)})
+	}
+	if len(ids) == 0 {
+		return []home.Entity{}, nil
+	}
+	details, err := c.entityDetails(ctx)
+	if err != nil {
+		return nil, err
+	}
+	entities := make([]home.Entity, 0, len(ids))
+	for _, id := range ids {
+		d := details[id]
+		entities = append(entities, home.Entity{
+			ID:           id,
+			Domain:       domainOf(id),
+			FriendlyName: d.friendlyName,
+			Area:         d.area,
+		})
 	}
 	sort.Slice(entities, func(i, j int) bool { return entities[i].ID < entities[j].ID })
 	return entities, nil
+}
+
+type entityDetail struct {
+	friendlyName string
+	area         string
+}
+
+// entityDetails reads friendly names and areas for all states through one REST
+// template query.
+func (c *Client) entityDetails(ctx context.Context) (map[string]entityDetail, error) {
+	body, err := c.postJSON(ctx, templatePath, map[string]string{"template": entitiesTemplate})
+	if err != nil {
+		return nil, err
+	}
+	text := strings.ReplaceAll(string(body), "\r\n", "\n")
+	details := make(map[string]entityDetail)
+	for _, line := range strings.Split(text, "\n") {
+		if line == "" {
+			continue
+		}
+		parts := strings.SplitN(line, "\t", 3)
+		if len(parts) < 2 {
+			return nil, fmt.Errorf("decode entity details response: unexpected line %q", line)
+		}
+		d := entityDetail{friendlyName: parts[1]}
+		if len(parts) == 3 {
+			d.area = parts[2]
+		}
+		details[parts[0]] = d
+	}
+	return details, nil
 }
 
 func (c *Client) postJSON(ctx context.Context, path string, payload any) ([]byte, error) {

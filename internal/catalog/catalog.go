@@ -62,10 +62,11 @@ func (t Tool) HasRequired(name string) bool {
 
 // Catalog is the immutable set of tools loaded from tools.json.
 type Catalog struct {
-	tools  []Tool
-	byName map[string]int
-	raw    []byte
-	hash   string
+	tools     []Tool
+	byName    map[string]int
+	raw       []byte
+	hash      string
+	flatTools string
 }
 
 // ToolCall is a structured invocation of one catalog tool.
@@ -89,10 +90,15 @@ func Parse(data []byte) (*Catalog, error) {
 		return nil, fmt.Errorf("parse tool catalog: empty list")
 	}
 
+	flatTools, err := flattenToolsPrompt(data)
+	if err != nil {
+		return nil, err
+	}
 	c := &Catalog{
-		tools:  make([]Tool, 0, len(raw)),
-		byName: make(map[string]int, len(raw)),
-		raw:    append([]byte(nil), data...),
+		tools:     make([]Tool, 0, len(raw)),
+		byName:    make(map[string]int, len(raw)),
+		raw:       append([]byte(nil), data...),
+		flatTools: flatTools,
 	}
 	sum := sha256.Sum256(data)
 	c.hash = hex.EncodeToString(sum[:])
@@ -156,6 +162,12 @@ func (c *Catalog) Hash() string {
 // prompt expects.
 func (c *Catalog) Raw() []byte {
 	return append([]byte(nil), c.raw...)
+}
+
+// FlatToolsJSON returns the flattened Liquid tool list rendered with
+// Python-compatible JSON formatting, for the model prompt's "List of tools".
+func (c *Catalog) FlatToolsJSON() string {
+	return c.flatTools
 }
 
 func findProperty(props []Property, name string) (Property, bool) {

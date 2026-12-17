@@ -8,20 +8,18 @@ import (
 	"github.com/AleBustamante/voice-assistant-server/internal/catalog"
 )
 
-// Area is one Home Assistant area. Only ID and Name are read today; the
-// entity-to-area relation is not available yet (see
-// docs/dev/explanation/home-service.md).
+// Area is one Home Assistant area.
 type Area struct {
 	ID   string
 	Name string
 }
 
-// Entity is one Home Assistant entity exposed to the assistant. Only ID and
-// Domain are read today; friendly names are not available yet (see
-// docs/dev/explanation/home-service.md).
+// Entity is one Home Assistant entity exposed to the assistant.
 type Entity struct {
-	ID     string
-	Domain string
+	ID           string
+	Domain       string
+	FriendlyName string
+	Area         string
 }
 
 // IntentRequest is the payload Home Assistant accepts on POST /api/intent/handle.

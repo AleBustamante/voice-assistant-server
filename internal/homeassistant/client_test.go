@@ -168,8 +168,22 @@ func TestAreasRejectsUnexpectedLine(t *testing.T) {
 
 func TestExposedEntities(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/template" {
+			var body struct {
+				Template string `json:"template"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Errorf("decode template request: %v", err)
+			}
+			if !strings.Contains(body.Template, "state_attr") || !strings.Contains(body.Template, "area_name") {
+				t.Errorf("template = %q", body.Template)
+			}
+			_, _ = w.Write([]byte("light.kitchen\tLuz cocina\tCocina\ntodo.shopping_list\tLista de compras\t\n"))
+			return
+		}
 		if r.URL.Path != "/api/websocket" {
 			t.Errorf("path = %q", r.URL.Path)
+			return
 		}
 		conn, err := websocket.Accept(w, r, nil)
 		if err != nil {
@@ -243,15 +257,15 @@ func TestExposedEntities(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ExposedEntities: %v", err)
 	}
-	want := []struct{ ID, Domain string }{
-		{"light.kitchen", "light"},
-		{"todo.shopping_list", "todo"},
+	want := []struct{ ID, Domain, FriendlyName, Area string }{
+		{"light.kitchen", "light", "Luz cocina", "Cocina"},
+		{"todo.shopping_list", "todo", "Lista de compras", ""},
 	}
 	if len(entities) != len(want) {
 		t.Fatalf("entities = %+v", entities)
 	}
 	for i, w := range want {
-		if entities[i].ID != w.ID || entities[i].Domain != w.Domain {
+		if entities[i].ID != w.ID || entities[i].Domain != w.Domain || entities[i].FriendlyName != w.FriendlyName || entities[i].Area != w.Area {
 			t.Errorf("entities[%d] = %+v, want %+v", i, entities[i], w)
 		}
 	}

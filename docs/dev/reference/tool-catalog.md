@@ -7,7 +7,7 @@ The server validates every model tool call against the fixed tool catalog in `in
 - SHA-256: `be171d9b1ea6451969d9191c39ce449b1f1ff5b61210b566c0993040627a4e22`
 - Expected hash constant: `catalog.ExpectedSHA256`
 
-The loader keeps the order of the file so the model prompt receives the same tool list as in training. The raw bytes are available with `Catalog.Raw`.
+The loader keeps the order of the file so the model prompt receives the same tool list as in training. The raw bytes are available with `Catalog.Raw`. `Catalog.FlatToolsJSON` renders the flat Liquid tool list used by the prompt (see `docs/dev/explanation/interpretation.md`).
 
 ## Tool names
 

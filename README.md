@@ -6,7 +6,7 @@ The repository contains the Go server application of a local voice assistant for
 
 ## Getting started
 
-The repository contains the Go module with the fixed tool catalog, the configuration loader, the Home Assistant adapter, and the home service (entity and area snapshot with periodic refresh, `SIGHUP` reload, and validated tool call execution). The command orchestrator, voice pipeline, and satellite gateway arrive in later plans.
+The repository contains the Go module with the tool catalog, the configuration loader, the Home Assistant adapter, the home service, the voice service and its sherpa-onnx adapter, the interpretation service, the llama.cpp SLM adapter, the command orchestrator, and the satellite WebSocket gateway. The full server runs the command path from PCM audio over WebSocket through VAD, STT, SLM interpretation, Home Assistant execution, and Piper TTS response audio.
 
 These are the commands from the Commands section of `AGENTS.md`:
 
@@ -15,7 +15,9 @@ These are the commands from the Commands section of `AGENTS.md`:
 - Lint: `gofmt -l . && go vet ./...`
 - Run: `go run ./cmd/server`
 
-Developer reference for the tool catalog and configuration keys lives under `docs/dev/reference/`.
+The llama.cpp and sherpa-onnx adapters are guarded by the `llama` and `sherpa` build tags and need local shared builds of those libraries. The default build compiles without them and reports a clear startup error. Model files live in `models/` and are verified with SHA-256 at startup.
+
+Developer reference for the tool catalog, configuration keys, and the gateway protocol lives under `docs/dev/reference/`. Explanation of the home service and the command flow lives under `docs/dev/explanation/`.
 
 ## Agents and contributors
 

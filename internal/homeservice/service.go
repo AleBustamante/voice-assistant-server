@@ -1,12 +1,8 @@
 // Package homeservice keeps a valid snapshot of the Home Assistant entities
 // and areas and executes validated tool calls against the home.
 //
-// Current limitations (see docs/dev/explanation/home-service.md): the snapshot
-// only stores what the Home Assistant adapter returns. Entity holds ID and
-// Domain, and Area holds ID and Name. Entity friendly names and the
-// entity-to-area relation are not available yet; the interpretation plan must
-// extend home.Entity, home.Area, and the adapter before it can build a full
-// home context.
+// The snapshot stores the exposed entities with their friendly name and area,
+// and the Home Assistant areas. See docs/dev/explanation/home-service.md.
 package homeservice
 
 import (
