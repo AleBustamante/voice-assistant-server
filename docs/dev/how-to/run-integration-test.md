@@ -91,6 +91,7 @@ The first run takes several minutes on a 2-core machine: Home Assistant starts i
 - The image is pinned to Home Assistant 2026.11.3. The test helper completes all onboarding steps through the authenticated API (`user`, `core_config`, `analytics`, and `integration`); without them the browser frontend cannot finish onboarding.
 - Demo entities use `has_entity_name`. The test helper sets areas and friendly names on the entity's device through the device registry, not on the entity registry entry.
 - Home Assistant WebSocket command IDs must increase on each connection.
+- Home Assistant registers the `/api/onboarding` routes only while onboarding is incomplete. On a reused instance that is already onboarded these routes return 404, so readiness checks use `/api/` (401 when the API is up) and treat 404 from onboarding as done.
 
 ## Timeouts
 

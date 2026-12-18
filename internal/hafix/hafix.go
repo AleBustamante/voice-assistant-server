@@ -279,7 +279,10 @@ func (h *Instance) WaitHTTPReady(timeout time.Duration) error {
 			default:
 			}
 		}
-		req, err := http.NewRequest(http.MethodGet, h.BaseURL+"/api/onboarding", nil)
+		// /api/ answers 401 once the API is up. The onboarding endpoints are
+		// only registered while onboarding is incomplete, so they return 404
+		// on a reused instance that is already onboarded.
+		req, err := http.NewRequest(http.MethodGet, h.BaseURL+"/api/", nil)
 		if err != nil {
 			return err
 		}
@@ -287,10 +290,10 @@ func (h *Instance) WaitHTTPReady(timeout time.Duration) error {
 		if err == nil {
 			_, _ = io.Copy(io.Discard, resp.Body)
 			_ = resp.Body.Close()
-			if resp.StatusCode == http.StatusOK {
+			if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusOK {
 				return nil
 			}
-			lastErr = fmt.Errorf("onboarding status returned HTTP %d", resp.StatusCode)
+			lastErr = fmt.Errorf("API answered HTTP %d", resp.StatusCode)
 		} else {
 			lastErr = err
 		}
@@ -327,6 +330,10 @@ func (h *Instance) OnboardingUserDone() (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("read onboarding status: %w", err)
 	}
+	if resp.StatusCode == http.StatusNotFound {
+		// Home Assistant hides the onboarding views once all steps are done.
+		return true, nil
+	}
 	if resp.StatusCode != http.StatusOK {
 		return false, fmt.Errorf("onboarding status returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
@@ -359,6 +366,10 @@ func (h *Instance) OnboardingStatus() (map[string]bool, error) {
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return nil, fmt.Errorf("read onboarding status: %w", err)
+	}
+	if resp.StatusCode == http.StatusNotFound {
+		// Home Assistant hides the onboarding views once all steps are done.
+		return map[string]bool{"user": true, "core_config": true, "analytics": true, "integration": true}, nil
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("onboarding status returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
