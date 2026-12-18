@@ -120,6 +120,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer conn.Close(websocket.StatusNormalClosure, "")
+	conn.SetReadLimit(int64(s.cfg.MaxAudioBytes))
 
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()

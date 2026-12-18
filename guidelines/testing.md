@@ -4,23 +4,37 @@
 
 ## Philosophy
 
-Unit tests cover deterministic logic: tool catalog validation, mapping tool calls to Home Assistant requests, timer interception, prompt building and config parsing. Integration tests are real end-to-end tests: they use a Home Assistant demo instance in Docker and real audio recordings, with no fake servers, stubs, or drivers. Hardware end-to-end tests and model accuracy evaluation (the frozen 1,182-example test set) are separate evaluations, not automated unit tests.
+Unit tests cover deterministic logic: tool catalog validation, mapping tool calls to Home Assistant requests, timer interception, prompt building and config parsing. Integration tests are real end-to-end tests: they use a Home Assistant demo instance in Docker and real audio recordings, with no fake servers, stubs, or drivers. Hardware end-to-end tests and model accuracy evaluation (the frozen 1,182-example test set) are separate evaluations, not automated tests.
 
 ## Tooling
 
 Go standard `testing` package. No test framework or assertion library is added unless a clear need appears. The race detector can be used for concurrency-sensitive changes.
 
-The integration tests need a Home Assistant demo instance in Docker and real audio recordings. The test starts the instance, loads the audio, sends it to the server as a satellite does, and checks the Home Assistant call and the response audio. Docker is used only for this test environment; it is not part of the deployment.
+The integration tests live under `tests/integration/`, guarded by the `integration` build tag. The test starts a real pinned Home Assistant container, loads real audio recordings, starts the full server binary, sends the audio to the server as a satellite does, and checks the Home Assistant state change and the response PCM audio. Docker is used only for this test environment; it is not part of the deployment.
 
-These integration tests are not created now. Create them when the server has a basic end-to-end behavior. Until then, unit tests are enough. Do not add integration stubs or drivers for this test in advance. When the server reaches a basic end-to-end behavior, remind the owner that the integration test can start.
+Test fixtures are static Spanish recordings under `tests/integration/testdata/audio/` (16 kHz, 16-bit mono WAV). They are test inputs, not runtime audio. Runtime command and response audio is never logged or written to disk. Captured server and Home Assistant logs stay in temporary files for failure diagnostics and are removed on cleanup.
 
 ## Levels of coverage expected
 
 - New logic in services, catalog, timer handling, or Home Assistant mapping needs unit tests.
 - Bug fixes include a regression test only when the bug was found after the code was already approved. A bug that was obvious while the code was being written needs no regression test, unless it is particularly complex to detect.
-- Home Assistant API and voice flow tests use the Docker integration test described above once it exists. Before that, use the manual voice test in [`docs/dev/how-to/run-manual-voice-test.md`](../docs/dev/how-to/run-manual-voice-test.md).
+- Home Assistant API and voice flow tests use the Docker integration test under `tests/integration/`. For a manual check, use [`docs/dev/how-to/run-manual-voice-test.md`](../docs/dev/how-to/run-manual-voice-test.md).
 - Model accuracy is checked only with the evaluation procedure, not with unit tests.
 
 ## Running tests
 
-Run `go test ./...` from the repository root. The Docker integration tests with real audio recordings are not created yet; create them when the server has a basic end-to-end behavior and remind the owner then.
+Run `go test ./...` from the repository root. It runs only unit tests and needs no Docker, native libraries, models, or audio fixtures.
+
+Run the Docker integration tests with:
+
+```bash
+scripts/run-integration-test.sh
+```
+
+or directly with:
+
+```bash
+go test -tags integration ./tests/integration -v
+```
+
+The integration suite needs Docker, the pinned Home Assistant image, the full server binary, `models/`, and the four WAV fixtures. See [`docs/dev/how-to/run-integration-test.md`](../docs/dev/how-to/run-integration-test.md).

@@ -104,6 +104,35 @@ func TestInvalidPayloadRejected(t *testing.T) {
 	}
 }
 
+func TestPayloadLargerThanDefaultReadLimitAccepted(t *testing.T) {
+	h := &testHandler{}
+	srv := newTestServer(t, 128*1024, h)
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	conn, _, err := websocket.Dial(ctx, wsURL(srv.URL, "?satellite=salon"), nil)
+	if err != nil {
+		t.Fatalf("Dial: %v", err)
+	}
+	defer conn.Close(websocket.StatusNormalClosure, "")
+	conn.SetReadLimit(256 * 1024)
+
+	payload := make([]byte, 64*1024)
+	if err := conn.Write(ctx, websocket.MessageBinary, payload); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	_, data, err := conn.Read(ctx)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	if len(data) != len(payload)+1 {
+		t.Errorf("response length = %d, want %d", len(data), len(payload)+1)
+	}
+	if atomic.LoadInt32(&h.calls) != 1 {
+		t.Errorf("handler calls = %d, want 1", atomic.LoadInt32(&h.calls))
+	}
+}
+
 func TestSequentialCommands(t *testing.T) {
 	h := &testHandler{}
 	srv := newTestServer(t, 100, h)
