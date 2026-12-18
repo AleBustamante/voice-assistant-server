@@ -86,6 +86,12 @@ You can also run that command directly. Without `-tags integration`, the package
 
 The first run takes several minutes on a 2-core machine: Home Assistant starts in Docker, onboarding runs, the server loads the models, and each command runs the full voice and interpretation path.
 
+## Pinned Home Assistant notes
+
+- The image is pinned to Home Assistant 2026.11.3. The test helper completes all onboarding steps through the authenticated API (`user`, `core_config`, `analytics`, and `integration`); without them the browser frontend cannot finish onboarding.
+- Demo entities use `has_entity_name`. The test helper sets areas and friendly names on the entity's device through the device registry, not on the entity registry entry.
+- Home Assistant WebSocket command IDs must increase on each connection.
+
 ## Timeouts
 
 The suite reads these environment variables:
@@ -101,7 +107,7 @@ Values are Go durations such as `300s` or `5m`. Do not lower them to make a slow
 
 ## What the test checks
 
-- The Home Assistant fixture exposes only one demo light and one demo switch, both in the area `Sala`. The server starts and logs `home snapshot refreshed: 2 entities, N areas` followed by `startup check ok`.
+- The Home Assistant fixture exposes only one demo light and one demo switch, both in the area `Sala`. The server starts and logs `home snapshot refreshed: 2 entities, N areas`, then `prompt cache preloaded for satellite salon`, followed by `startup check ok`.
 - `TestTurnLightOnAndOff`: the light starts `off`; sending `light_on.wav` returns non-silent PCM and sets the light `on`; sending `light_off.wav` on the same WebSocket connection returns non-silent PCM and sets it `off`.
 - `TestNegativeRequest`: sending `nonexistent_device.wav` returns non-silent PCM and the light stays `off`.
 - `TestNoSpeech`: sending `no_speech.wav` returns non-silent PCM and the light stays `off`.

@@ -113,4 +113,26 @@ go build -tags "llama sherpa" ./cmd/server
 
 The llama.cpp adapter uses `pkg-config: llama`; the sherpa-onnx adapter uses `pkg-config: sherpa-onnx`. Use `CGO_CFLAGS` and `CGO_LDFLAGS` when the local builds do not install pkg-config files. The local result links against shared glibc libraries and needs `LD_LIBRARY_PATH` at runtime. See [`docs/dev/how-to/build-full-server.md`](../how-to/build-full-server.md) for the build script, pinned revisions, and library paths.
 
-`go run ./cmd/server -config config.json` loads the configuration and the tool catalog, verifies the catalog SHA-256 and model hashes, starts the home service refresh loop and the WebSocket gateway, and runs until `SIGINT` or `SIGTERM`. Send `SIGHUP` to reload the home snapshot immediately.
+`go run ./cmd/server -config config.json` loads the configuration and the tool catalog, verifies the catalog SHA-256 and model hashes, takes the first home snapshot synchronously, preloads the prompt cache for every configured satellite, starts the home service refresh loop and the WebSocket gateway, and runs until `SIGINT` or `SIGTERM`. A failed first snapshot or prompt preload stops startup with a clear error. Send `SIGHUP` to reload the home snapshot immediately; when the exposed entities or areas change, the server regenerates the prompt cache for every satellite.
+
+## Server flags
+
+| Flag | Meaning |
+|---|---|
+| `-config path` | Optional JSON configuration file. Environment variables override it. |
+| `-demo` | Print readable Spanish demo events (stage names, durations, cache state, action summaries) instead of technical logs. Logs still contain no audio, transcripts, model output, response text, or tokens. |
+
+## Demo client environment variables
+
+`cmd/demo-client` reads these optional variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DEMO_SATELLITE_WS` | `ws://127.0.0.1:8080/ws?satellite=salon` | Gateway WebSocket URL for the satellite. |
+| `DEMO_MIC_DEVICE` | system default | ALSA capture device passed to `arecord -D`. |
+| `DEMO_SPEAKER_DEVICE` | system default | ALSA playback device passed to `aplay -D`. |
+| `DEMO_MAX_SECONDS` | `30` | Maximum recording duration before the client sends the audio. |
+| `DEMO_CONNECT_TIMEOUT` | `5m` | Maximum wait for the server to accept connections. |
+| `DEMO_RESPONSE_TIMEOUT` | `120s` | Maximum wait for one command response. |
+
+See [`docs/dev/how-to/run-demo.md`](../how-to/run-demo.md) for the full demo flow.

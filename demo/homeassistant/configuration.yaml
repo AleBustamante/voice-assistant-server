@@ -1,0 +1,25 @@
+homeassistant:
+  name: Voice Assistant Demo
+  unit_system: metric
+  time_zone: UTC
+
+http:
+  server_port: 8123
+
+api:
+
+websocket_api:
+
+intent:
+
+conversation:
+
+config:
+
+onboarding:
+
+frontend:
+
+lovelace:
+
+demo:

@@ -132,7 +132,7 @@ func (s *testHarness) postChecks() error {
 		return fmt.Errorf("read captured server log: %w", err)
 	}
 	logText := string(data)
-	if strings.Contains(logText, s.ha.token) {
+	if strings.Contains(logText, s.ha.Token) {
 		problems = append(problems, "server log contains the Home Assistant token")
 	}
 	lower := strings.ToLower(logText)

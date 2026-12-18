@@ -18,15 +18,17 @@ const (
 
 // Request is the input for one command interpretation.
 type Request struct {
-	Transcript string
-	Area       string
-	Entities   []home.Entity
+	SatelliteID string
+	Transcript  string
+	Area        string
+	Entities    []home.Entity
 }
 
-// BuildPrompt renders the exact prompt used in the fine-tune: the training
-// developer message mapped to system, the official LFM2.5 tool list, ChatML
-// framing, and the user transcript.
-func BuildPrompt(req Request, flatToolsJSON string) string {
+// BuildPromptParts renders the prompt as the repeated system prefix and the
+// per-command suffix. The prefix is the system turn plus the opening of the
+// user turn; the suffix is the transcript plus the assistant turn opening.
+// BuildPrompt returns prefix + suffix.
+func BuildPromptParts(req Request, flatToolsJSON string) (prefix, suffix string) {
 	entities := append([]home.Entity(nil), req.Entities...)
 	sort.SliceStable(entities, func(i, j int) bool {
 		if entities[i].FriendlyName != entities[j].FriendlyName {
@@ -64,7 +66,19 @@ func BuildPrompt(req Request, flatToolsJSON string) string {
 	b.WriteString("<|startoftext|><|im_start|>system\n")
 	b.WriteString(system.String())
 	b.WriteString("<|im_end|>\n<|im_start|>user\n")
-	b.WriteString(req.Transcript)
-	b.WriteString("<|im_end|>\n<|im_start|>assistant\n")
-	return b.String()
+	prefix = b.String()
+
+	var s strings.Builder
+	s.WriteString(req.Transcript)
+	s.WriteString("<|im_end|>\n<|im_start|>assistant\n")
+	suffix = s.String()
+	return prefix, suffix
+}
+
+// BuildPrompt renders the exact prompt used in the fine-tune: the training
+// developer message mapped to system, the official LFM2.5 tool list, ChatML
+// framing, and the user transcript.
+func BuildPrompt(req Request, flatToolsJSON string) string {
+	prefix, suffix := BuildPromptParts(req, flatToolsJSON)
+	return prefix + suffix
 }

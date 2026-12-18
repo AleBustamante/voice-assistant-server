@@ -19,6 +19,8 @@ The llama.cpp and sherpa-onnx adapters are guarded by the `llama` and `sherpa` b
 
 End-to-end integration tests run against a Home Assistant demo instance in Docker with recorded Spanish audio. They use the `integration` build tag and are not part of `go test ./...`. See [`docs/dev/how-to/run-integration-test.md`](docs/dev/how-to/run-integration-test.md) for recording the fixtures and running `scripts/run-integration-test.sh`.
 
+A live demo runs the real server with a persistent Home Assistant demo instance, readable Spanish logs, prompt-cache preload, a terminal satellite client, and Piper TTS responses. See [`docs/dev/how-to/run-demo.md`](docs/dev/how-to/run-demo.md) for `scripts/run-demo.sh` and `scripts/stop-demo.sh`.
+
 Developer reference for the tool catalog, configuration keys, and the gateway protocol lives under `docs/dev/reference/`. Explanation of the home service and the command flow lives under `docs/dev/explanation/`.
 
 ## Agents and contributors

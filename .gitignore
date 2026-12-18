@@ -4,3 +4,4 @@ generacion_dataset.md
 .native/
 bin/
 models/
+.demo/

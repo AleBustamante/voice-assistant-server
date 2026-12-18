@@ -9,8 +9,9 @@ The home service (`internal/homeservice`) keeps a valid snapshot of the entities
 - Exposed entities come from the WebSocket command `homeassistant/expose_entity/list`, filtered to entities exposed to the conversation assistant.
 - Friendly names and entity areas come from one REST `/api/template` query over all states, joined with the exposed entity list by entity ID. The query uses `state_attr(entity_id, 'friendly_name')` and `area_name(entity_id)`.
 - A snapshot has a generation number that increases on every successful refresh, even when the content is equal.
-- A failed refresh logs the error and keeps the previous valid snapshot. At startup, a failed first refresh leaves an empty snapshot; the service retries on the next periodic refresh or manual reload.
-- Refresh runs at start, on the timer set by `home.refresh_interval_seconds` (default 300 seconds), and on manual reload. Manual reload is triggered by `SIGHUP` in `cmd/server`.
+- A failed refresh logs the error and keeps the previous valid snapshot. At startup, `cmd/server` calls `Reload` synchronously and stops if the first refresh fails; a later failed refresh keeps the previous valid snapshot.
+- Refresh runs on the timer set by `home.refresh_interval_seconds` (default 300 seconds), on manual reload, and once at the start of `Run` when no refresh has happened yet. Manual reload is triggered by `SIGHUP` in `cmd/server`.
+- After the first snapshot, `cmd/server` preloads the prompt cache for every satellite before the gateway accepts connections and regenerates it when `Changes()` signals new content.
 - `Changes()` returns a channel that receives a signal when a refresh replaces the snapshot with different content. The channel holds one pending signal, so a slow reader does not block the refresh.
 
 ## Tool call execution

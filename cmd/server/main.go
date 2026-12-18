@@ -1,20 +1,25 @@
 // Command server is the entry point of the voice assistant server. It loads
-// configuration, the tool catalog, and the models; starts the home service
-// refresh loop and the satellite gateway; reloads the home snapshot on SIGHUP;
-// and stops on SIGINT or SIGTERM.
+// configuration, the tool catalog, and the models; takes the first home
+// snapshot and preloads the prompt cache for every satellite; starts the
+// periodic home refresh and the satellite gateway; reloads on SIGHUP and
+// regenerates the prompt cache when the home context changes; and stops on
+// SIGINT or SIGTERM.
 package main
 
 import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/AleBustamante/voice-assistant-server/internal/catalog"
 	"github.com/AleBustamante/voice-assistant-server/internal/config"
+	"github.com/AleBustamante/voice-assistant-server/internal/demolog"
 	"github.com/AleBustamante/voice-assistant-server/internal/gateway"
 	"github.com/AleBustamante/voice-assistant-server/internal/homeassistant"
 	"github.com/AleBustamante/voice-assistant-server/internal/homeservice"
@@ -28,6 +33,7 @@ import (
 
 func main() {
 	configPath := flag.String("config", "", "path to the JSON configuration file (optional; environment variables override it)")
+	demoMode := flag.Bool("demo", false, "print readable Spanish demo events instead of technical logs")
 	flag.Parse()
 
 	cfg, err := config.Load(*configPath)
@@ -55,6 +61,7 @@ func main() {
 		Threads:      cfg.Inference.Threads,
 		ContextSize:  cfg.Inference.ContextSize,
 		MaxNewTokens: cfg.Inference.MaxNewTokens,
+		Quiet:        *demoMode,
 	})
 	if err != nil {
 		log.Fatalf("slm runtime: %v", err)
@@ -75,26 +82,60 @@ func main() {
 	}
 	defer sherpaEngine.Close()
 
-	homeSvc := homeservice.New(cat, ha, cfg.Home.RefreshInterval(), log.Default())
-	voiceSvc := voice.New(sherpaEngine, sherpaEngine, log.Default())
-	interpSvc := interpretation.New(cat, slmRuntime, log.Default())
-	orch := orchestrator.New(voiceSvc, interpSvc, homeSvc, log.Default())
+	var presenter *demolog.Presenter
+	techLog := log.Default()
+	if *demoMode {
+		presenter = demolog.NewPresenter(os.Stdout)
+		techLog = log.New(io.Discard, "", 0)
+	}
+
+	homeSvc := homeservice.New(cat, ha, cfg.Home.RefreshInterval(), techLog)
+	voiceSvc := voice.New(sherpaEngine, sherpaEngine, techLog)
+	interpSvc := interpretation.New(cat, slmRuntime, techLog)
+	orch := orchestrator.New(voiceSvc, interpSvc, homeSvc, techLog)
+	if presenter != nil {
+		interpSvc.SetObserver(presenter)
+		orch.SetObserver(presenter)
+	}
 
 	satellites := make([]gateway.Satellite, 0, len(cfg.Satellites))
 	for _, s := range cfg.Satellites {
 		satellites = append(satellites, gateway.Satellite{ID: s.ID, Area: s.Area})
 	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// Startup is synchronous: the first snapshot and every satellite prompt
+	// cache must be ready before the gateway accepts connections.
+	if err := homeSvc.Reload(ctx); err != nil {
+		log.Fatalf("initial home snapshot: %v", err)
+	}
+	snap := homeSvc.Snapshot()
+	if presenter != nil {
+		fmt.Printf("[demo] Home Assistant en %s\n", cfg.HomeAssistant.URL)
+	}
+	for _, s := range satellites {
+		start := time.Now()
+		if _, err := interpSvc.Prepare(ctx, s.ID, s.Area, snap.Entities); err != nil {
+			log.Fatalf("prompt cache preload for satellite %s: %v", s.ID, err)
+		}
+		d := time.Since(start)
+		if presenter != nil {
+			presenter.Observe(demolog.Event{Kind: demolog.KindPreload, Satellite: s.ID, Duration: d, Entities: len(snap.Entities)})
+		} else {
+			log.Printf("prompt cache preloaded for satellite %s: %d entities (%s)", s.ID, len(snap.Entities), d.Round(time.Millisecond))
+		}
+	}
+
 	gw, err := gateway.New(gateway.Config{
 		Listen:        cfg.Gateway.Listen,
 		MaxAudioBytes: cfg.Gateway.MaxAudioBytes(),
 		Satellites:    satellites,
-	}, orch, log.Default())
+	}, orch, techLog)
 	if err != nil {
 		log.Fatalf("gateway: %v", err)
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	reload := make(chan os.Signal, 1)
 	signal.Notify(reload, syscall.SIGHUP)
@@ -112,13 +153,52 @@ func main() {
 			}
 		}
 	}()
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-homeSvc.Changes():
+				regeneratePrompts(ctx, interpSvc, satellites, homeSvc.Snapshot(), presenter)
+			}
+		}
+	}()
 
-	log.Printf("startup check ok: Home Assistant %s, %d tools loaded, home refresh every %s, gateway %s, %d satellites",
-		cfg.HomeAssistant.URL, len(cat.Tools()), cfg.Home.RefreshInterval(), cfg.Gateway.Listen, len(satellites))
+	if presenter != nil {
+		fmt.Printf("[demo] servidor listo: %d herramientas, %d satélites, gateway %s\n", len(cat.Tools()), len(satellites), cfg.Gateway.Listen)
+	} else {
+		log.Printf("startup check ok: Home Assistant %s, %d tools loaded, home refresh every %s, gateway %s, %d satellites",
+			cfg.HomeAssistant.URL, len(cat.Tools()), cfg.Home.RefreshInterval(), cfg.Gateway.Listen, len(satellites))
+	}
 	if err := gw.Run(ctx); err != nil {
 		log.Fatalf("gateway: %v", err)
 	}
-	log.Printf("shutting down")
+	if presenter == nil {
+		log.Printf("shutting down")
+	}
+}
+
+func regeneratePrompts(ctx context.Context, interpSvc *interpretation.Service, satellites []gateway.Satellite, snap homeservice.Snapshot, presenter *demolog.Presenter) {
+	for _, s := range satellites {
+		start := time.Now()
+		changed, err := interpSvc.Prepare(ctx, s.ID, s.Area, snap.Entities)
+		if err != nil {
+			log.Printf("prompt cache regeneration failed for satellite %s: %v", s.ID, err)
+			if presenter != nil {
+				fmt.Printf("[demo] no se pudo regenerar la caché de prompt para «%s»\n", s.ID)
+			}
+			continue
+		}
+		if !changed {
+			continue
+		}
+		d := time.Since(start)
+		if presenter != nil {
+			presenter.Observe(demolog.Event{Kind: demolog.KindRegenerate, Satellite: s.ID, Duration: d, Entities: len(snap.Entities)})
+		} else {
+			log.Printf("prompt cache regenerated for satellite %s: %d entities (%s)", s.ID, len(snap.Entities), d.Round(time.Millisecond))
+		}
+	}
 }
 
 func verifyModels(cfg config.Config) error {

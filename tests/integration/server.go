@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/AleBustamante/voice-assistant-server/internal/config"
+	"github.com/AleBustamante/voice-assistant-server/internal/hafix"
 	"github.com/AleBustamante/voice-assistant-server/internal/modelfile"
 )
 
@@ -101,15 +102,15 @@ func startServer(root, bin string, ha *homeAssistant, startupTimeout time.Durati
 		return nil, err
 	}
 
-	port, err := freePort()
+	port, err := hafix.FreePort()
 	if err != nil {
 		return nil, err
 	}
 	listen := fmt.Sprintf("127.0.0.1:%d", port)
 
 	cfg := config.Default()
-	cfg.HomeAssistant.URL = ha.baseURL
-	cfg.HomeAssistant.Token = ha.token
+	cfg.HomeAssistant.URL = ha.BaseURL
+	cfg.HomeAssistant.Token = ha.Token
 	cfg.Models = config.Models{
 		SLM: filepath.Join(modelsDir, "slm.gguf"),
 		VAD: filepath.Join(modelsDir, "vad.onnx"),
@@ -196,13 +197,13 @@ func (s *serverProcess) waitReady(root string, timeout time.Duration, wantEntiti
 	for {
 		select {
 		case <-s.done:
-			return fmt.Errorf("server exited before ready: %v\n%s", s.waitErr, tailFile(s.logPath, 60))
+			return fmt.Errorf("server exited before ready: %v\n%s", s.waitErr, hafix.TailFile(s.logPath, 60))
 		default:
 		}
 		data, err := os.ReadFile(s.logPath)
 		if err == nil {
 			text := string(data)
-			if strings.Contains(text, "startup check ok") {
+			if strings.Contains(text, "startup check ok") && strings.Contains(text, "prompt cache preloaded for satellite salon") {
 				if m := snapshotLine.FindStringSubmatch(text); m != nil {
 					entities, _ := strconv.Atoi(m[1])
 					areas, _ := strconv.Atoi(m[2])
@@ -214,7 +215,7 @@ func (s *serverProcess) waitReady(root string, timeout time.Duration, wantEntiti
 		}
 		if time.Now().After(deadline) {
 			return fmt.Errorf("server not ready within %s (want %d entities, %d areas)\n%s",
-				timeout, wantEntities, wantAreas, tailFile(s.logPath, 60))
+				timeout, wantEntities, wantAreas, hafix.TailFile(s.logPath, 60))
 		}
 		time.Sleep(200 * time.Millisecond)
 	}

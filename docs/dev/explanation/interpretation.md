@@ -6,7 +6,7 @@ The command orchestrator (`internal/orchestrator`) runs the stages of one voice 
 
 1. The gateway passes the command PCM audio and satellite area to the orchestrator.
 2. The voice service runs VAD (Silero) and STT (Moonshine base Spanish by default). No detected speech produces the spoken response "No escuché ningún comando." and stops the flow.
-3. The orchestrator takes the latest home snapshot and calls the interpretation service with the transcript, the satellite area, and the snapshot entities.
+3. The orchestrator takes the latest home snapshot and calls the interpretation service with the satellite ID, the transcript, the satellite area, and the snapshot entities.
 4. The interpretation service renders the prompt, calls the SLM runtime, parses the completion, and validates every tool call against the tool catalog. A negative request returns plain Spanish text. A malformed completion, invalid tool call, or timer call returns a short Spanish error response and no call reaches Home Assistant.
 5. For validated calls, the orchestrator calls the home service. Result speech from successful calls is joined; if it is empty, the fallback is "Hecho.". A failed batch produces "No pude completar la acción.".
 6. The voice service synthesizes the response text with Piper TTS into 16 kHz 16-bit mono PCM, and the gateway returns the audio.
@@ -60,4 +60,15 @@ Every parsed call passes `Catalog.Validate`. Timer tool calls are rejected in th
 
 ## Model loading and prompt cache
 
-The SLM adapter verifies the GGUF SHA-256, loads the model once, and serves all generation calls through one owner goroutine. Per-satellite prompt caching is not implemented yet; each command processes the full prompt.
+The SLM adapter verifies the GGUF SHA-256, loads the model once, and serves all generation calls through one owner goroutine.
+
+`BuildPromptParts` splits the prompt into a repeated prefix and a per-command suffix. The prefix is the system turn plus the opening of the user turn; it holds the satellite area, the sorted home entities, and the flattened tool catalog. The suffix is the transcript plus the assistant turn opening. `BuildPrompt` returns `prefix + suffix` and keeps the exact prompt contract.
+
+Each satellite has its own cached prefix because the area is part of the system prompt. The cache key is the satellite ID. The interpretation service tracks the SHA-256 digest of the rendered prefix per satellite:
+
+- At startup, `cmd/server` takes the first home snapshot and calls `Prepare` for every configured satellite before the gateway accepts connections. A failed snapshot or preload stops startup.
+- `Prepare` calls `PreparePrompt` on the SLM runtime only when the prefix digest changed. The llama.cpp adapter tokenizes and decodes the prefix once, saves the sequence state with `llama_state_seq_get_data`, and keeps it in memory.
+- `Interpret` calls `GenerateCached` when the runtime supports `slm.PromptCache`. The adapter clears the context, restores the saved state with `llama_state_seq_set_data`, decodes the suffix, and samples the completion. If the digest differs from the cached one, the service prepares the prefix first, so stale context is never used.
+- Runtimes that do not implement `slm.PromptCache` fall back to the full-prompt `Generate` call.
+- When the home snapshot content changes (periodic refresh or `SIGHUP`), `cmd/server` calls `Prepare` for all satellites again. Unchanged prefixes are not reprocessed; changed ones replace the saved state.
+- `PreparePrompt` rejects a prefix whose tokens plus `inference.max_new_tokens` exceed `inference.context_size`. The sequence state stays in memory and grows with the number of configured satellites; only one satellite is expected on the 4 GB target.

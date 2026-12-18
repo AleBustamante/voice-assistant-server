@@ -86,9 +86,12 @@ func (s *Service) Changes() <-chan struct{} {
 	return s.changes
 }
 
-// Run refreshes once at start and then on every interval until ctx is done.
+// Run refreshes on every interval until ctx is done. If nobody refreshed the
+// snapshot before Run started, it refreshes once first.
 func (s *Service) Run(ctx context.Context) {
-	_ = s.Refresh(ctx)
+	if s.Snapshot().Generation == 0 {
+		_ = s.Refresh(ctx)
+	}
 
 	ticker := time.NewTicker(s.interval)
 	defer ticker.Stop()

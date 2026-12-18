@@ -16,7 +16,7 @@ Test fixtures are static Spanish recordings under `tests/integration/testdata/au
 
 ## Levels of coverage expected
 
-- New logic in services, catalog, timer handling, or Home Assistant mapping needs unit tests.
+- New logic in services, catalog, timer handling, prompt splitting or caching, demo event formatting, or Home Assistant mapping needs unit tests. Demo log tests check that no transcript or response text is formatted.
 - Bug fixes include a regression test only when the bug was found after the code was already approved. A bug that was obvious while the code was being written needs no regression test, unless it is particularly complex to detect.
 - Home Assistant API and voice flow tests use the Docker integration test under `tests/integration/`. For a manual check, use [`docs/dev/how-to/run-manual-voice-test.md`](../docs/dev/how-to/run-manual-voice-test.md).
 - Model accuracy is checked only with the evaluation procedure, not with unit tests.
